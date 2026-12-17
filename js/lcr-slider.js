@@ -6,28 +6,29 @@ class CSlider {
         this.slider = el;
         this.track = el.querySelector('.c-slider__track');
         this.dots = el.querySelector('.c-slider__dots');
+        if (!this.track) return;
         this.cards = Array.from(this.track.querySelectorAll('.c-slider__card'));
         this.loopMode = el.classList.contains('c-slider--loop');
 
         this.currentIndex = 0;
         this.isDragging = false;
+        this.wasDragged = false;
         this.startPos = 0;
+        this.alignmentOffset = 16;
+        this.gap = 0;
 
-        this.init();
+        this.setupEvents();
+        this.measure();
+        this.createPagination();
+        this.update();
     }
 
     /**
-     * Initialize measurements and UI components
+     * Measure layout gap
      */
-    init() {
+    measure() {
         const style = window.getComputedStyle(this.track);
         this.gap = parseFloat(style.gap) || 0;
-        // Adjust this to match your site's container padding/alignment
-        this.alignmentOffset = 16; 
-
-        this.setupEvents();
-        this.createPagination();
-        this.update();
     }
 
     /**
@@ -41,6 +42,7 @@ class CSlider {
         // Interaction Start (Mouse/Touch)
         const start = (e) => {
             this.isDragging = true;
+            this.wasDragged = false;
             this.startPos = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
             this.track.style.transition = 'none';
         };
@@ -50,6 +52,9 @@ class CSlider {
             if (!this.isDragging) return;
             const x = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
             const walk = x - this.startPos;
+            if (Math.abs(walk) > 6) {
+                this.wasDragged = true;
+            }
             
             // Calculate current position based on cumulative widths for accurate dragging
             let currentOffset = 0;
@@ -79,6 +84,12 @@ class CSlider {
 
         this.track.addEventListener('mousedown', start);
         this.track.addEventListener('touchstart', start, { passive: true });
+        this.track.addEventListener('click', (e) => {
+            if (this.wasDragged) {
+                e.preventDefault();
+                this.wasDragged = false;
+            }
+        });
         window.addEventListener('mousemove', move);
         window.addEventListener('touchmove', move, { passive: true });
         window.addEventListener('mouseup', end);
@@ -87,7 +98,10 @@ class CSlider {
         // Re-calculate measurements on window resize
         window.addEventListener('resize', () => {
             clearTimeout(this.resizeTimer);
-            this.resizeTimer = setTimeout(() => this.init(), 150);
+            this.resizeTimer = setTimeout(() => {
+                this.measure();
+                this.update();
+            }, 150);
         });
     }
 
@@ -157,21 +171,13 @@ class CSlider {
 }
 
 /**
- * Initialize sliders when they enter the viewport
- */
-const sliderObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            if (!entry.target.instance) {
-                entry.target.instance = new CSlider(entry.target);
-            }
-        }
-    });
-}, { threshold: 0.1 });
-
-/**
- * Trigger slider setup on page load
+ * Trigger slider setup on page load (guarded against double-init if lcr-functions.js already initialized it)
  */
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.c-slider').forEach(el => new CSlider(el));
+    document.querySelectorAll('.c-slider').forEach((el) => {
+        if (!el.dataset.lcrSliderInit) {
+            el.dataset.lcrSliderInit = '1';
+            el.lcrSliderInstance = new CSlider(el);
+        }
+    });
 });
