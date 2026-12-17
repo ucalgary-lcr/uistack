@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const submenuItems = document.querySelectorAll('.has-submenu');
 
   function getDirectTrigger(item) {
-    return item.querySelector(':scope > a[aria-haspopup], :scope > button[aria-haspopup], :scope > a, :scope > button');
+    return item.querySelector(':scope > a[aria-haspopup], :scope > button[aria-haspopup], :scope > a, :scope > button, :scope > span');
   }
 
   function setSubmenuState(item, active) {
@@ -309,7 +309,8 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
       // Non-primary menus (e.g., UCalgary Toolbox "Faculty Websites" or legacy menus) use click-toggled .has-submenu--active.
       trigger.addEventListener('click', function (event) {
-        if (trigger.getAttribute('href') === '#' || trigger.tagName === 'BUTTON' || !desktopMQ.matches) {
+        const href = trigger.getAttribute('href');
+        if (!href || href === '#' || href.indexOf('javascript:') === 0 || trigger.tagName === 'BUTTON' || trigger.tagName === 'SPAN' || !desktopMQ.matches) {
           event.preventDefault();
         }
         event.stopPropagation();
